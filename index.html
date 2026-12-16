@@ -2,34 +2,72 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>小手机审核站</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#222;font:15px/1.5 system-ui,sans-serif}
-main{max-width:560px;margin:auto;padding:16px}
-nav{display:flex;gap:8px;margin-bottom:12px}nav button{flex:1}
-button,.btn{border:0;border-radius:10px;padding:10px 14px;background:#e6e8ec;font:inherit;cursor:pointer}
-button.on,.pri{background:#2f6fed;color:#fff}.ok{background:#1e9e5a;color:#fff}.no{background:#d9463e;color:#fff}
-button:disabled{opacity:.45}
-.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px}
-input,textarea{width:100%;padding:10px;border:1px solid #d5d8de;border-radius:10px;font:inherit;margin-bottom:8px}
-.tag{float:right;font-size:12px;border-radius:20px;padding:2px 10px}
-.pending{background:#fff3d6;color:#8a5a00}.reviewing{background:#dde9ff;color:#1c4fbd}
-.approved{background:#dcf5e6;color:#136b3c}.rejected{background:#fde3e1;color:#a42a23}
-.text{white-space:pre-wrap;word-break:break-word}.sub{color:#888;font-size:13px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-img,video,audio{max-width:100%;display:block;margin:8px 0;border-radius:8px}audio{width:100%}
-dialog{border:0;border-radius:14px;width:min(560px,94vw);max-height:92vh;padding:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f5f5f5;color:#111;font:15px/1.65 -apple-system,"PingFang SC",system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:16px 16px 56px}
+svg.i{width:18px;height:18px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.slider{position:relative;margin-bottom:14px}
+#slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;scrollbar-width:none;background:#000}
+#slides::-webkit-scrollbar{display:none}
+#slides>*{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/7}
+#slides img,#slides svg{width:100%;height:100%;object-fit:cover;display:block;margin:0;border-radius:0}
+#dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px}
+#dots i{width:6px;height:6px;border-radius:9px;background:#999;transition:.3s;mix-blend-mode:difference}#dots i.on{width:18px;background:#fff}
+nav{display:flex;border:1.5px solid #111;border-radius:12px;overflow:hidden;margin-bottom:14px;background:#fff}
+nav button{flex:1;border:0;border-radius:0}
+button,.btn{border:1.5px solid #111;border-radius:12px;padding:9px 16px;background:#fff;color:#111;font:600 14px/1.5 inherit;font-family:inherit;cursor:pointer;text-align:center}
+button.on,.pri,.ok{background:#111;color:#fff}.no{border-style:dashed}button:disabled{opacity:.35}
+.card{background:#fff;border:1px solid #e2e2e2;border-radius:16px;padding:18px;margin-bottom:12px}
+.board{border:2px solid #111;box-shadow:5px 5px 0 #111;margin-bottom:20px}
+.board h1{font-size:21px;margin:0 0 4px}.board .lead{font-weight:700;text-decoration:underline;margin:0 0 12px}
+.board ol{list-style:none;margin:0;padding:0;counter-reset:n}
+.board li{counter-increment:n;display:flex;gap:10px;padding:10px 0;border-top:1px solid #e5e5e5}
+.board li::before{content:counter(n);flex:0 0 22px;height:22px;margin-top:2px;border-radius:50%;background:#111;color:#fff;font:700 12px/22px sans-serif;text-align:center}
+.quote{display:block;margin-top:6px;padding:8px 12px;background:#f2f2f2;border-left:3px solid #111}
+.ban{margin:12px 0 0;padding:12px;border-radius:10px;background:#111;color:#fff;font-size:13.5px}
+label.t{display:block;font-weight:700;margin:6px 0}
+input,textarea{width:100%;padding:12px 14px;border:1.5px solid #ccc;border-radius:12px;background:#fff;color:#111;font:inherit;margin-bottom:10px;outline:0}
+input:focus,textarea:focus{border-color:#111}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tools>*{border-style:dashed;padding:16px 8px}
+#send{width:100%;padding:14px;font-size:16px;margin-top:14px}#msg{display:block;text-align:center;margin-top:8px}
+.tag{float:right;font-size:12px;font-weight:700;border-radius:20px;padding:1px 11px;border:1.5px solid #111}
+.pending{border-style:dashed}.reviewing{background:#ddd}.approved{background:#111;color:#fff}.rejected{color:#777;border-color:#777;text-decoration:line-through}
+.text{white-space:pre-wrap;word-break:break-word;margin-top:4px}.sub{color:#777;font-size:13px}a{color:#111}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.line{justify-content:space-between}
+img,video,audio{max-width:100%;display:block;margin:8px 0;border-radius:12px}audio{width:100%;filter:grayscale(1)}
+dialog{border:2px solid #111;border-radius:18px;width:min(560px,94vw);max-height:92vh;padding:14px}
+dialog::backdrop{background:#000a}
 [hidden]{display:none!important}
 </style></head><body><main>
+<div class="slider"><div id="slides"></div><div id="dots"></div></div>
 <nav><button id="t1" class="on">提交审核</button><button id="t2">我的记录</button><button id="t3">管理员</button></nav>
 
-<section id="p1" class="card">
- <input id="name" maxlength="40" placeholder="你的昵称">
- <textarea id="text" rows="4" maxlength="5000" placeholder="说明一下要审核什么"></textarea>
- <div class="row">
-  <label class="btn">添加图片/视频/音频<input id="pick" type="file" multiple accept="image/*,video/*,audio/*" hidden></label>
-  <button id="rec">🎙 开始录音</button>
+<section id="p1">
+ <div class="card board">
+  <h1>Mio水汪汪审核要求</h1>
+  <p class="lead">所有资料同屏截图 or 录屏提交</p>
+  <ol>
+   <li><span>支付宝年龄与 QQ 主页</span></li>
+   <li><span>小红书主页与 QQ 主页</span></li>
+   <li><span>两个 mf 小手机获取途径，至少有一个 mf 小手机单个角色达到 1000 条消息</span></li>
+   <li><span>提交语音：<span class="quote">现在是北京时间 xxxx 年 xx 月 xx 日，我是（QQ号），我保证不会二传二改任何老师的文件，如违反接受避雷拉黑处理</span></span></li>
+  </ol>
+  <p class="ban">不得用于审核的小手机：一切 ff 机（什么傻瓜机、star、黑色、jrsy、水母、nn、xx 等等等等），小元机，溪玉机（老师不让审核的小手机）</p>
  </div>
- <div id="chosen"></div>
- <div class="row"><button id="send" class="pri">提交</button><span id="msg" class="sub"></span></div>
+ <div class="card">
+  <label class="t" for="qq">你的 QQ 号</label>
+  <input id="qq" inputmode="numeric" maxlength="12" placeholder="填写 QQ 号">
+  <label class="t" for="text">给审核者的附注</label>
+  <textarea id="text" rows="3" maxlength="5000" placeholder="选填"></textarea>
+  <label class="t">上传截图、录屏和语音</label>
+  <p class="sub">截图里的真实姓名、身份证号、手机号请打码，只保留审核需要的内容。</p>
+  <div class="tools">
+   <label class="btn"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>照片 / 视频<input id="pick" type="file" multiple accept="image/*,video/*,audio/*" hidden></label>
+   <button id="rec"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>开始录音</button>
+  </div>
+  <div id="chosen"></div>
+  <button id="send" class="pri">提交审核</button><span id="msg" class="sub"></span>
+ </div>
 </section>
 
 <section id="p2" hidden></section>
@@ -41,8 +79,18 @@ dialog{border:0;border-radius:14px;width:min(560px,94vw);max-height:92vh;padding
   <button class="pri">登录</button>
  </form>
  <div id="panel" hidden>
+  <div class="row line" style="margin:0 0 10px"><b id="who"></b><button id="out">退出登录</button></div>
   <div class="row" id="filters" style="margin:0 0 10px"></div>
   <div id="queue"></div>
+  <div id="team" class="card" hidden>
+   <b>管理员账号</b>
+   <div id="users"></div>
+   <form id="adduser" style="margin-top:12px">
+    <input id="nu" maxlength="20" placeholder="新管理员账号" autocomplete="off">
+    <input id="np" placeholder="密码（至少6位）" autocomplete="off">
+    <button class="pri">添加 / 改密码</button>
+   </form>
+  </div>
  </div>
 </section>
 </main>
@@ -50,11 +98,18 @@ dialog{border:0;border-radius:14px;width:min(560px,94vw);max-height:92vh;padding
 <script>
 // 网页放 GitHub Pages 时，这里填服务器的 https 地址，末尾不带 /；和服务器放一起则留空
 const SERVER='https://api.miowatery.top';
-let sid='';try{sid=sessionStorage.getItem('sid')||''}catch{}
+let sid='';try{sid=localStorage.getItem('sid')||''}catch{}
 const $=id=>document.getElementById(id);
 const ST={pending:'待审核',reviewing:'审核中',approved:'已通过',rejected:'已拒绝'};
 const EXT=['jpg','jpeg','png','gif','webp','heic','mp4','mov','webm','mp3','m4a','wav','aac','ogg','amr','weba'];
-let files=[],recorder=null,tab=1,filter='pending',items=[],me='',open=null;
+// 轮播图：拿到图片网址后填进引号里（按顺序三张），留空就用自带的图
+const SLIDES=['','',''];
+const BANNERS=["<svg viewBox=\"0 0 1600 700\" preserveAspectRatio=\"xMidYMid slice\" font-family=\"-apple-system,PingFang SC,sans-serif\"><rect width=\"1600\" height=\"700\" fill=\"#0a0a0a\"/><circle cx=\"1280\" cy=\"350\" r=\"120\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.9\"/><circle cx=\"1280\" cy=\"350\" r=\"210\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.55\"/><circle cx=\"1280\" cy=\"350\" r=\"310\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.3\"/><circle cx=\"1280\" cy=\"350\" r=\"420\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.15\"/><path transform=\"translate(1280 355) scale(1.5)\" d=\"M0-70C28-32 46-8 46 18a46 46 0 0 1-92 0C-46-8-28-32 0-70Z\" fill=\"#fff\"/><g fill=\"#fff\"><text x=\"120\" y=\"360\" font-size=\"170\" font-weight=\"800\">Mio Watery</text><rect x=\"124\" y=\"410\" width=\"90\" height=\"8\"/><text x=\"124\" y=\"495\" font-size=\"48\" letter-spacing=\"6\">Mio 水汪汪小手机</text></g></svg>", "<svg viewBox=\"0 0 1600 700\" preserveAspectRatio=\"xMidYMid slice\" font-family=\"-apple-system,PingFang SC,sans-serif\"><rect width=\"1600\" height=\"700\" fill=\"#f4f4f4\"/><g fill=\"none\" stroke=\"#0a0a0a\" stroke-width=\"10\" stroke-linejoin=\"round\"><path d=\"M1060 170h360a40 40 0 0 1 40 40v120a40 40 0 0 1-40 40h-250l-80 60 18-60h-48a40 40 0 0 1-40-40V210a40 40 0 0 1 40-40Z\"/></g><path fill=\"#0a0a0a\" d=\"M1150 440h300a36 36 0 0 1 36 36v70a36 36 0 0 1-36 36h-20l20 50-90-50h-210a36 36 0 0 1-36-36v-70a36 36 0 0 1 36-36Z\"/><g fill=\"#0a0a0a\"><text x=\"120\" y=\"360\" font-size=\"96\" font-weight=\"800\">和喜欢的角色聊聊天</text><rect x=\"124\" y=\"410\" width=\"90\" height=\"8\"/><text x=\"124\" y=\"495\" font-size=\"48\" letter-spacing=\"6\">CHAT WITH YOUR CHARACTER</text></g></svg>", "<svg viewBox=\"0 0 1600 700\" preserveAspectRatio=\"xMidYMid slice\" font-family=\"-apple-system,PingFang SC,sans-serif\"><rect width=\"1600\" height=\"700\" fill=\"#0a0a0a\"/><circle cx=\"1300\" cy=\"350\" r=\"120\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.9\"/><circle cx=\"1300\" cy=\"350\" r=\"210\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.55\"/><circle cx=\"1300\" cy=\"350\" r=\"310\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.3\"/><circle cx=\"1300\" cy=\"350\" r=\"420\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.15\"/><g transform=\"translate(1300 350)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"12\" stroke-linejoin=\"round\"><path d=\"M0-130 110-85V10C110 80 60 120 0 145-60 120-110 80-110 10V-85Z\"/><path d=\"M-48 5-12 42 54-32\"/></g><g fill=\"#fff\"><text x=\"120\" y=\"360\" font-size=\"130\" font-weight=\"800\">请勿二传二改</text><rect x=\"124\" y=\"410\" width=\"90\" height=\"8\"/><text x=\"124\" y=\"495\" font-size=\"48\" letter-spacing=\"6\">尊重每一位老师的创作</text></g></svg>"];
+const ICON_MIC='<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',ICON_STOP='<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
+let shown='',files=[],recorder=null,tab=1,filter='pending',items=[],me='',open=null;
+const NAMES={pending:'待审核',reviewing:'审核中',mine:'我的记录',done:'全部记录'};
+const done=x=>x.status==='approved'||x.status==='rejected';
+const inTab=(x,k)=>k==='done'?done(x):k==='mine'?done(x)&&x.reviewer===me:x.status===k;
 
 async function api(url,data){
   const headers=sid?{Authorization:'Bearer '+sid}:{};
@@ -93,19 +148,20 @@ $('rec').onclick=async()=>{
     recorder.ondataavailable=e=>chunks.push(e.data);
     recorder.onstop=()=>{
       const ext=recorder.mimeType.includes('mp4')?'m4a':recorder.mimeType.includes('ogg')?'ogg':'weba';
-      stream.getTracks().forEach(t=>t.stop());recorder=null;$('rec').textContent='🎙 开始录音';
+      stream.getTracks().forEach(t=>t.stop());recorder=null;$('rec').innerHTML=ICON_MIC+'开始录音';
       addFiles([new File(chunks,'录音'+(files.length+1)+'.'+ext)]);
     };
-    recorder.start();$('rec').textContent='⏹ 停止录音';
+    recorder.start();$('rec').innerHTML=ICON_STOP+'停止录音';
   }catch{alert('没有拿到麦克风权限')}
 };
 $('send').onclick=async()=>{
   if(recorder)return alert('请先停止录音');
-  const text=$('text').value.trim();
-  if(!text&&!files.length)return alert('写点内容或添加文件');
+  const text=$('text').value.trim(),qq=$('qq').value.trim();
+  if(!/^[1-9]\d{4,11}$/.test(qq))return alert('请填写正确的 QQ 号');
+  if(!files.length)return alert('请添加审核资料');
   $('send').disabled=true;
   try{
-    const {id,token}=await api('/api/submit',{name:$('name').value.trim()||'匿名',text});
+    const {id,token}=await api('/api/submit',{name:qq,text});
     for(const [i,f] of files.entries()){
       $('msg').textContent=`上传中 ${i+1}/${files.length}`;
       const ext=f.name.split('.').pop().toLowerCase();
@@ -126,7 +182,7 @@ async function loadMine(){
 }
 function card(x){
   const c=el('div','card');
-  c.append(el('span','tag '+x.status,ST[x.status]),el('b','','#'+x.id+(x.name?' · '+x.name:'')),
+  c.append(el('span','tag '+x.status,ST[x.status]),el('b','','#'+x.id+(x.name?' · QQ '+x.name:'')),
     el('div','sub',time(x.created)),el('div','text',x.text));
   return c;
 }
@@ -134,16 +190,23 @@ function card(x){
 // ---------- 管理员 ----------
 async function loadAdmin(){
   try{({items,me}=await api('/api/admin/list'))}
-  catch(e){if(e.status===401){$('login').hidden=false;$('panel').hidden=true}return}
+  catch(e){if(e.status===401){$('login').hidden=false;$('panel').hidden=true;shown=''}return}
   $('login').hidden=true;$('panel').hidden=false;
-  $('filters').replaceChildren(...Object.keys(ST).map(k=>
-    btn(`${ST[k]} ${items.filter(x=>x.status===k).length}`,k===filter?'on':'',()=>{filter=k;loadAdmin()})));
-  const list=items.filter(x=>x.status===filter);       // 服务器已按时间从早到晚
-  if(filter==='approved'||filter==='rejected')list.reverse();
+  $('who').textContent=me;
+  $('team').hidden=me!=='Mio1';
+  if(me==='Mio1')team('users').catch(()=>{});
+  $('filters').replaceChildren(...Object.keys(NAMES).map(k=>
+    btn(`${NAMES[k]} ${items.filter(x=>inTab(x,k)).length}`,k===filter?'on':'',()=>{filter=k;loadAdmin()})));
+  const list=items.filter(x=>inTab(x,filter));       // 服务器已按时间从早到晚
+  if(filter==='mine'||filter==='done')list.reverse();
+  const key=filter+JSON.stringify(list);
+  if(key===shown)return;shown=key;      // 没变化就不重画，免得正在看的资料消失
   $('queue').replaceChildren(...list.map(x=>{
     const c=card(x);
     if(x.reviewer)c.append(el('div','sub','审核人：'+x.reviewer));
     if(x.reply)c.append(el('div','text','回复：'+x.reply));
+    if(done(x))c.append(btn('查看资料','',async b=>{
+      try{const r=await api('/api/admin/files?id='+x.id);b.replaceWith(...media(r.files))}catch(e){alert(e.message)}}));
     if(x.status==='pending')c.append(btn('开始审核','pri',()=>claim(x)));
     if(x.status==='reviewing'){
       if(x.reviewer===me)c.append(btn('继续审核','pri',()=>claim(x)));
@@ -152,16 +215,30 @@ async function loadAdmin(){
     return c}));
   if(!list.length)$('queue').append(el('div','card','这里暂时没有单子'));
 }
+async function team(path,data={}){
+  const {users}=await api('/api/admin/'+path,data);
+  $('users').replaceChildren(...users.map(u=>{
+    const d=el('div','row line');d.append(el('span','',u==='Mio1'?'Mio1（总管理员）':u));
+    if(u!=='Mio1')d.append(btn('删除','no',()=>{if(confirm('删除管理员 '+u+'？'))team('user_del',{user:u}).catch(e=>alert(e.message))}));
+    return d}));
+}
+$('adduser').onsubmit=async e=>{
+  e.preventDefault();
+  try{await team('user_save',{user:$('nu').value,password:$('np').value});$('nu').value=$('np').value='';alert('已保存，把账号密码发给对方即可')}
+  catch(err){alert(err.message)}
+};
+function media(files){
+  return files.map(f=>{
+    const type=f.mime.split('/')[0],m=el(type==='image'?'img':type);
+    m.src=SERVER+'/file/'+f.id+'?t='+sid;m.controls=true;
+    const a=el('a','sub','打不开？点这里下载');a.href=m.src;a.download='';
+    const d=el('div');d.append(m,a);return d});
+}
 async function claim(x){
   let r;
   try{r=await api('/api/admin/claim',{id:x.id})}catch(e){alert(e.message);return loadAdmin()}
   open=x.id;
   const reply=el('textarea');reply.placeholder='给提交人的回复（可不填）';
-  const media=r.files.map(f=>{
-    const type=f.mime.split('/')[0],m=el(type==='image'?'img':type);
-    m.src=SERVER+'/file/'+f.id+'?t='+sid;m.controls=true;
-    const a=el('a','sub','打不开？点这里下载');a.href=m.src;a.download='';
-    const d=el('div');d.append(m,a);return d});
   const act=async(path,extra)=>{
     try{await api('/api/admin/'+path,{id:x.id,...extra})}catch(e){alert(e.message)}
     $('dlg').close();
@@ -170,7 +247,7 @@ async function claim(x){
   row.append(btn('通过','ok',()=>act('decide',{result:'approved',reply:reply.value})),
     btn('拒绝','no',()=>act('decide',{result:'rejected',reply:reply.value})),
     btn('放回队列','',()=>act('release')));
-  $('dlg').replaceChildren(card({...x,status:'reviewing'}),...media,reply,row);
+  $('dlg').replaceChildren(card({...x,status:'reviewing'}),...media(r.files),reply,row);
   $('dlg').showModal();loadAdmin();
 }
 $('dlg').oncancel=e=>{e.preventDefault();api('/api/admin/release',{id:open}).finally(()=>$('dlg').close())};
@@ -178,7 +255,7 @@ $('dlg').onclose=()=>{open=null;$('dlg').replaceChildren();loadAdmin()};
 $('login').onsubmit=async e=>{
   e.preventDefault();
   try{sid=(await api('/api/login',{user:$('user').value,password:$('pw').value})).token;
-    try{sessionStorage.setItem('sid',sid)}catch{}$('pw').value='';loadAdmin()}
+    try{localStorage.setItem('sid',sid)}catch{}$('pw').value='';loadAdmin()}
   catch(err){alert(err.message)}
 };
 
@@ -191,4 +268,18 @@ setInterval(()=>{
   else if(tab===3)loadAdmin();
   if(tab===2)loadMine();
 },5000);
+
+$('out').onclick=()=>{sid='';shown='';try{localStorage.removeItem('sid')}catch{}loadAdmin()};
+if(sid)$('t3').click();      // 登录过的直接进审核页
+
+// ---------- 轮播 ----------
+SLIDES.forEach((url,i)=>{
+  const d=el('div');
+  if(url){const m=el('img');m.src=url;m.alt='Mio Watery';m.style.margin=0;m.onerror=()=>d.innerHTML=BANNERS[i];d.append(m)}
+  else d.innerHTML=BANNERS[i];
+  $('slides').append(d);$('dots').append(el('i',i?'':'on'));
+});
+const at=()=>Math.round($('slides').scrollLeft/$('slides').clientWidth);
+$('slides').onscroll=()=>[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i===at()));
+setInterval(()=>$('slides').scrollTo({left:(at()+1)%3*$('slides').clientWidth,behavior:'smooth'}),4000);
 </script></body></html>
