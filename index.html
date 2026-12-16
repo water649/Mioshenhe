@@ -33,10 +33,21 @@ input:focus,textarea:focus{border-color:#111}
 .tag{float:right;font-size:12px;font-weight:700;border-radius:20px;padding:1px 11px;border:1.5px solid #111}
 .pending{border-style:dashed}.reviewing{background:#ddd}.approved{background:#111;color:#fff}.rejected{color:#777;border-color:#777;text-decoration:line-through}
 .text{white-space:pre-wrap;word-break:break-word;margin-top:4px}.sub{color:#777;font-size:13px}a{color:#111}
+#opening{padding:12px;border:1.5px solid #111;border-radius:12px;text-align:center;font-weight:700;margin-bottom:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.line{justify-content:space-between}
 img,video,audio{max-width:100%;display:block;margin:8px 0;border-radius:12px}audio{width:100%;filter:grayscale(1)}
 dialog{border:2px solid #111;border-radius:18px;width:min(560px,94vw);max-height:92vh;padding:14px}
 dialog::backdrop{background:#000a}
+/* 对齐 */
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.head .tag{float:none;flex:none}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:20px;margin-top:18px}.acts:empty{display:none}
+.acts button{min-height:44px}
+#filters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px!important}#filters button{padding:10px 0;font-size:13px;white-space:nowrap}
+#panel>.line{flex-wrap:nowrap;margin:0 0 12px!important}
+#users .line{flex-wrap:nowrap;min-height:44px}#users .line button{width:88px}
+#adduser button{width:100%}
+.card,.board{margin-left:0;margin-right:0;margin-bottom:12px}
+input[type=datetime-local]{display:block;min-width:0;min-height:48px;-webkit-appearance:none;appearance:none}
 [hidden]{display:none!important}
 </style></head><body><main>
 <div class="slider"><div id="slides"></div><div id="dots"></div></div>
@@ -55,6 +66,7 @@ dialog::backdrop{background:#000a}
   <p class="ban">不得用于审核的小手机：一切 ff 机（什么傻瓜机、star、黑色、jrsy、水母、nn、xx 等等等等），小元机，溪玉机（老师不让审核的小手机）</p>
  </div>
  <div class="card">
+  <div id="opening" hidden></div>
   <div id="editbar" hidden><b id="editinfo"></b><div class="sub">请重新上传完整资料，提交后会排到队尾，仍由原审核者审核。</div><button id="cancel">取消修改</button></div>
   <label class="t" for="qq">你的 QQ 号</label>
   <input id="qq" inputmode="numeric" maxlength="12" placeholder="填写 QQ 号">
@@ -83,6 +95,12 @@ dialog::backdrop{background:#000a}
   <div class="row line" style="margin:0 0 10px"><b id="who"></b><button id="out">退出登录</button></div>
   <div class="row" id="filters" style="margin:0 0 10px"></div>
   <div id="queue"></div>
+  <div id="timer" class="card" hidden>
+   <b>提交时间</b><div class="sub" id="timenow"></div>
+   <label class="t" for="openat">开放时间（留空＝现在就开放）</label><input id="openat" type="datetime-local">
+   <label class="t" for="closeat">截止时间（留空＝不截止）</label><input id="closeat" type="datetime-local">
+   <div class="acts"><button id="savetime" class="pri">保存时间</button><button id="cleartime">取消限制</button></div>
+  </div>
   <div id="team" class="card" hidden>
    <b>管理员账号</b>
    <div id="users"></div>
@@ -107,7 +125,7 @@ const EXT=['jpg','jpeg','png','gif','webp','heic','mp4','mov','webm','mp3','m4a'
 const SLIDES=['','',''];
 const BANNERS=["<svg viewBox=\"0 0 1600 700\" preserveAspectRatio=\"xMidYMid slice\" font-family=\"-apple-system,PingFang SC,sans-serif\"><rect width=\"1600\" height=\"700\" fill=\"#0a0a0a\"/><circle cx=\"1280\" cy=\"350\" r=\"120\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.9\"/><circle cx=\"1280\" cy=\"350\" r=\"210\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.55\"/><circle cx=\"1280\" cy=\"350\" r=\"310\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.3\"/><circle cx=\"1280\" cy=\"350\" r=\"420\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.15\"/><path transform=\"translate(1280 355) scale(1.5)\" d=\"M0-70C28-32 46-8 46 18a46 46 0 0 1-92 0C-46-8-28-32 0-70Z\" fill=\"#fff\"/><g fill=\"#fff\"><text x=\"120\" y=\"360\" font-size=\"170\" font-weight=\"800\">Mio Watery</text><rect x=\"124\" y=\"410\" width=\"90\" height=\"8\"/><text x=\"124\" y=\"495\" font-size=\"48\" letter-spacing=\"6\">Mio 水汪汪小手机</text></g></svg>", "<svg viewBox=\"0 0 1600 700\" preserveAspectRatio=\"xMidYMid slice\" font-family=\"-apple-system,PingFang SC,sans-serif\"><rect width=\"1600\" height=\"700\" fill=\"#f4f4f4\"/><g fill=\"none\" stroke=\"#0a0a0a\" stroke-width=\"10\" stroke-linejoin=\"round\"><path d=\"M1060 170h360a40 40 0 0 1 40 40v120a40 40 0 0 1-40 40h-250l-80 60 18-60h-48a40 40 0 0 1-40-40V210a40 40 0 0 1 40-40Z\"/></g><path fill=\"#0a0a0a\" d=\"M1150 440h300a36 36 0 0 1 36 36v70a36 36 0 0 1-36 36h-20l20 50-90-50h-210a36 36 0 0 1-36-36v-70a36 36 0 0 1 36-36Z\"/><g fill=\"#0a0a0a\"><text x=\"120\" y=\"360\" font-size=\"96\" font-weight=\"800\">和喜欢的角色聊聊天</text><rect x=\"124\" y=\"410\" width=\"90\" height=\"8\"/><text x=\"124\" y=\"495\" font-size=\"48\" letter-spacing=\"6\">CHAT WITH YOUR CHARACTER</text></g></svg>", "<svg viewBox=\"0 0 1600 700\" preserveAspectRatio=\"xMidYMid slice\" font-family=\"-apple-system,PingFang SC,sans-serif\"><rect width=\"1600\" height=\"700\" fill=\"#0a0a0a\"/><circle cx=\"1300\" cy=\"350\" r=\"120\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.9\"/><circle cx=\"1300\" cy=\"350\" r=\"210\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.55\"/><circle cx=\"1300\" cy=\"350\" r=\"310\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.3\"/><circle cx=\"1300\" cy=\"350\" r=\"420\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\"0.15\"/><g transform=\"translate(1300 350)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"12\" stroke-linejoin=\"round\"><path d=\"M0-130 110-85V10C110 80 60 120 0 145-60 120-110 80-110 10V-85Z\"/><path d=\"M-48 5-12 42 54-32\"/></g><g fill=\"#fff\"><text x=\"120\" y=\"360\" font-size=\"130\" font-weight=\"800\">请勿二传二改</text><rect x=\"124\" y=\"410\" width=\"90\" height=\"8\"/><text x=\"124\" y=\"495\" font-size=\"48\" letter-spacing=\"6\">尊重每一位老师的创作</text></g></svg>"];
 const ICON_MIC='<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',ICON_STOP='<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
-let editing=null,shown='',files=[],recorder=null,tab=1,filter='pending',items=[],me='',open=null;
+let busy=false,editing=null,shown='',files=[],recorder=null,tab=1,filter='pending',items=[],me='',open=null;
 const NAMES={pending:'待审核',reviewing:'审核中',mine:'我的记录',done:'全部记录'};
 const done=x=>x.status==='approved'||x.status==='rejected';
 const inTab=(x,k)=>k==='done'?done(x):k==='mine'?done(x)&&x.reviewer===me:x.status===k;
@@ -160,7 +178,7 @@ $('send').onclick=async()=>{
   const text=$('text').value.trim(),qq=$('qq').value.trim();
   if(!/^[1-9]\d{4,11}$/.test(qq))return alert('请填写正确的 QQ 号');
   if(!files.length)return alert('请添加审核资料');
-  $('send').disabled=true;
+  busy=true;$('send').disabled=true;
   try{
     let id,token;
     if(editing){({id,token}=editing);await api('/api/reedit',{id:+id,token})}
@@ -173,12 +191,12 @@ $('send').onclick=async()=>{
     }
     if(editing){await api('/api/resubmit',{id:+id,token,text});endEdit()}
     else{
-      await api('/api/finish',{id,token});
+      var no=(await api('/api/finish',{id,token})).no;
       try{localStorage.setItem('mine',JSON.stringify([...mine(),id+':'+token].slice(-50)))}catch{}
     }
-    files=[];showChosen();$('text').value='';$('msg').textContent='已提交，单号 #'+id;
+    files=[];showChosen();$('text').value='';$('msg').textContent=no?'已提交，单号 #'+no:'已重新提交，已排到队尾';
   }catch(e){$('msg').textContent='提交失败：'+e.message}
-  $('send').disabled=false;
+  busy=false;$('send').disabled=false;tick();
 };
 
 function endEdit(){editing=null;$('editbar').hidden=true;$('qq').readOnly=false;$('send').textContent='提交审核'}
@@ -186,7 +204,7 @@ $('cancel').onclick=()=>{endEdit();files=[];showChosen();$('qq').value=$('text')
 function startEdit(x,token){
   editing={id:x.id,token};files=[];showChosen();
   $('qq').value=x.name;$('qq').readOnly=true;$('text').value=x.text;$('msg').textContent='';
-  $('editinfo').textContent='正在修改 #'+x.id+(x.reply?'，审核回复：'+x.reply:'');
+  $('editinfo').textContent='正在修改 #'+x.no+(x.reply?'，审核回复：'+x.reply:'');
   $('editbar').hidden=false;$('send').textContent='修改后重新提交';
   $('t1').click();$('editbar').scrollIntoView();
 }
@@ -196,7 +214,7 @@ async function loadMine(){
   const key=JSON.stringify(list);
   if(key===mineShown&&$('p2').children.length)return;mineShown=key;
   $('p2').replaceChildren(...(list.length?list.map(x=>{
-    const c=card(x),token=mine().find(p=>p.startsWith(x.id+':')).split(':')[1],row=el('div','row');
+    const c=card(x),token=mine().find(p=>p.startsWith(x.id+':')).split(':')[1],row=el('div','acts');
     if(x.reply)c.append(el('div','text','审核回复：'+x.reply));
     if(x.status==='rejected')row.append(btn('修改后重交','pri',()=>startEdit(x,token)));
     if(x.status!=='reviewing')row.append(btn('删除单子','no',async()=>{
@@ -207,8 +225,11 @@ async function loadMine(){
 }
 function card(x){
   const c=el('div','card');
-  c.append(el('span','tag '+x.status,ST[x.status]),el('b','','#'+x.id+(x.name?' · QQ '+x.name:'')),
-    el('div','sub',time(x.created)),el('div','text',x.text));
+  const head=el('div','head'),left=el('div');
+  left.append(el('b','','#'+x.no+(x.name?' · QQ '+x.name:'')),el('div','sub',time(x.created)));
+  const other=x.status==='reviewing'&&x.reviewer&&x.reviewer!==me&&tab===3;
+  head.append(left,el('span','tag '+x.status,other?'他人审核中':ST[x.status]));
+  c.append(head,el('div','text',x.text));
   return c;
 }
 
@@ -218,7 +239,7 @@ async function loadAdmin(){
   catch(e){if(e.status===401){$('login').hidden=false;$('panel').hidden=true;shown=''}return}
   $('login').hidden=true;$('panel').hidden=false;
   $('who').textContent=me;
-  $('team').hidden=me!=='Mio1';
+  $('team').hidden=$('timer').hidden=me!=='Mio1';
   if(me==='Mio1')team('users').catch(()=>{});
   $('filters').replaceChildren(...Object.keys(NAMES).map(k=>
     btn(`${NAMES[k]} ${items.filter(x=>inTab(x,k)).length}`,k===filter?'on':'',()=>{filter=k;loadAdmin()})));
@@ -232,7 +253,7 @@ async function loadAdmin(){
     if(x.reply)c.append(el('div','text',(done(x)?'回复：':'上次回复：')+x.reply));
     if(x.assigned&&!done(x))c.append(el('div','sub','退回重审，指定审核人：'+x.assigned));
     if(done(x))c.append(btn('查看资料','',async b=>{
-      try{const r=await api('/api/admin/files?id='+x.id);b.replaceWith(...media(r.files))}catch(e){alert(e.message)}}));
+      try{const r=await api('/api/admin/files?id='+x.id);b.parentNode.before(...media(r.files));b.remove()}catch(e){alert(e.message)}}));
     if(x.status==='pending'){
       const b=btn('开始审核','pri',()=>claim(x));
       if(x.assigned&&x.assigned!==me&&me!=='Mio1'){b.textContent='等 '+x.assigned+' 审核';b.disabled=true}
@@ -244,8 +265,8 @@ async function loadAdmin(){
       loadAdmin()}));
     if(x.status==='reviewing'){
       if(x.reviewer===me)c.append(btn('继续审核','pri',()=>claim(x)));
-      else{const b=el('button','','他人审核中');b.disabled=true;c.append(b)}
     }
+    const acts=el('div','acts');acts.append(...c.querySelectorAll(':scope>button'));c.append(acts);
     return c}));
   if(!list.length)$('queue').append(el('div','card','这里暂时没有单子'));
 }
@@ -277,7 +298,7 @@ async function claim(x){
     try{await api('/api/admin/'+path,{id:x.id,...extra})}catch(e){alert(e.message)}
     $('dlg').close();
   };
-  const row=el('div','row');
+  const row=el('div','acts');
   row.append(btn('通过','ok',()=>act('decide',{result:'approved',reply:reply.value})),
     btn('拒绝','no',()=>act('decide',{result:'rejected',reply:reply.value})),
     btn('放回队列','',()=>act('release')));
@@ -305,6 +326,33 @@ setInterval(()=>{
 
 $('out').onclick=()=>{sid='';shown='';try{localStorage.removeItem('sid')}catch{}loadAdmin()};
 if(sid)$('t3').click();      // 登录过的直接进审核页
+
+// ---------- 开放时间 ----------
+let openAt=0,closeAt=0,skew=0;   // skew：服务器和手机时间的差，以服务器为准
+async function loadConfig(){
+  try{const c=await api('/api/config');openAt=c.open_at;closeAt=c.close_at||0;skew=c.now-Date.now()/1000}catch{return}
+  tick();
+}
+function span(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+' 天 ':'')+h+' 小时 '+m+' 分 '+s%60+' 秒'}
+function tick(){
+  const now=Date.now()/1000+skew,early=now<openAt,late=closeAt>0&&now>=closeAt;
+  $('send').disabled=early||late||busy;$('opening').hidden=!(early||late||closeAt);
+  $('opening').textContent=early?`${time(openAt)} 开放提交，还有 ${span(Math.ceil(openAt-now))}`
+    :late?'本次提交已截止':closeAt?`${time(closeAt)} 截止，还剩 ${span(Math.ceil(closeAt-now))}`:'';
+  $('timenow').textContent='目前状态：'+(early?'未开放':late?'已截止':'开放中')
+    +(openAt?'，开放 '+time(openAt):'')+(closeAt?'，截止 '+time(closeAt):'');
+}
+async function saveTime(a,b){
+  try{await api('/api/admin/config',{open_at:a,close_at:b});await loadConfig();alert('已保存')}catch(e){alert(e.message)}
+}
+const stamp=id=>$(id).value?new Date($(id).value).getTime()/1000:0;
+$('savetime').onclick=()=>{
+  if(!$('openat').value&&!$('closeat').value)return alert('请先选择时间');
+  saveTime(stamp('openat'),stamp('closeat'))};
+$('cleartime').onclick=()=>{$('openat').value=$('closeat').value='';saveTime(0,0)};
+// 打开页面时把现有设置填进输入框，避免只改一项时把另一项清掉
+const local=t=>t?new Date((t-new Date(t*1000).getTimezoneOffset()*60)*1000).toISOString().slice(0,16):'';
+loadConfig().then(()=>{$('openat').value=local(openAt);$('closeat').value=local(closeAt)});setInterval(tick,1000);setInterval(loadConfig,30000);
 
 // ---------- 轮播 ----------
 SLIDES.forEach((url,i)=>{
