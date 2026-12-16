@@ -1,0 +1,194 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小手机审核站</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#222;font:15px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;margin-bottom:12px}nav button{flex:1}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;background:#e6e8ec;font:inherit;cursor:pointer}
+button.on,.pri{background:#2f6fed;color:#fff}.ok{background:#1e9e5a;color:#fff}.no{background:#d9463e;color:#fff}
+button:disabled{opacity:.45}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px}
+input,textarea{width:100%;padding:10px;border:1px solid #d5d8de;border-radius:10px;font:inherit;margin-bottom:8px}
+.tag{float:right;font-size:12px;border-radius:20px;padding:2px 10px}
+.pending{background:#fff3d6;color:#8a5a00}.reviewing{background:#dde9ff;color:#1c4fbd}
+.approved{background:#dcf5e6;color:#136b3c}.rejected{background:#fde3e1;color:#a42a23}
+.text{white-space:pre-wrap;word-break:break-word}.sub{color:#888;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+img,video,audio{max-width:100%;display:block;margin:8px 0;border-radius:8px}audio{width:100%}
+dialog{border:0;border-radius:14px;width:min(560px,94vw);max-height:92vh;padding:16px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<nav><button id="t1" class="on">提交审核</button><button id="t2">我的记录</button><button id="t3">管理员</button></nav>
+
+<section id="p1" class="card">
+ <input id="name" maxlength="40" placeholder="你的昵称">
+ <textarea id="text" rows="4" maxlength="5000" placeholder="说明一下要审核什么"></textarea>
+ <div class="row">
+  <label class="btn">添加图片/视频/音频<input id="pick" type="file" multiple accept="image/*,video/*,audio/*" hidden></label>
+  <button id="rec">🎙 开始录音</button>
+ </div>
+ <div id="chosen"></div>
+ <div class="row"><button id="send" class="pri">提交</button><span id="msg" class="sub"></span></div>
+</section>
+
+<section id="p2" hidden></section>
+
+<section id="p3" hidden>
+ <form id="login" class="card">
+  <input id="user" placeholder="账号" autocomplete="username">
+  <input id="pw" type="password" placeholder="密码" autocomplete="current-password">
+  <button class="pri">登录</button>
+ </form>
+ <div id="panel" hidden>
+  <div class="row" id="filters" style="margin:0 0 10px"></div>
+  <div id="queue"></div>
+ </div>
+</section>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+// 网页放 GitHub Pages 时，这里填服务器的 https 地址，末尾不带 /；和服务器放一起则留空
+const SERVER='https://api.miowatery.top';
+let sid='';try{sid=sessionStorage.getItem('sid')||''}catch{}
+const $=id=>document.getElementById(id);
+const ST={pending:'待审核',reviewing:'审核中',approved:'已通过',rejected:'已拒绝'};
+const EXT=['jpg','jpeg','png','gif','webp','heic','mp4','mov','webm','mp3','m4a','wav','aac','ogg','amr','weba'];
+let files=[],recorder=null,tab=1,filter='pending',items=[],me='',open=null;
+
+async function api(url,data){
+  const headers=sid?{Authorization:'Bearer '+sid}:{};
+  const r=await fetch(SERVER+url,data?{method:'POST',headers,body:JSON.stringify(data)}:{headers});
+  const j=await r.json();
+  if(!r.ok){const e=new Error(j.error);e.status=r.status;throw e}
+  return j;
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function btn(text,cls,fn){const b=el('button',cls,text);b.onclick=()=>fn(b);return b}
+const time=t=>new Date(t*1000).toLocaleString('zh-CN',{hour12:false});
+const mine=()=>{try{return JSON.parse(localStorage.getItem('mine')||'[]')}catch{return[]}};
+
+// ---------- 提交 ----------
+function showChosen(){
+  $('chosen').replaceChildren(...files.map((f,i)=>{
+    const d=el('div','row');d.append(el('span','',f.name),btn('删除','',()=>{files.splice(i,1);showChosen()}));return d}));
+}
+function addFiles(list){
+  for(const f of list){
+    const ext=f.name.split('.').pop().toLowerCase();
+    if(!EXT.includes(ext))alert(f.name+'：不支持这种格式');
+    else if(f.size>200*1024*1024)alert(f.name+'：超过200MB');
+    else if(files.length>=9){alert('最多9个文件');break}
+    else files.push(f);
+  }
+  showChosen();
+}
+$('pick').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('rec').onclick=async()=>{
+  if(recorder){recorder.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder)return alert('网页录音需要 https。也可以用手机录音机录好后，点“添加”上传。');
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];
+    recorder=new MediaRecorder(stream);
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=()=>{
+      const ext=recorder.mimeType.includes('mp4')?'m4a':recorder.mimeType.includes('ogg')?'ogg':'weba';
+      stream.getTracks().forEach(t=>t.stop());recorder=null;$('rec').textContent='🎙 开始录音';
+      addFiles([new File(chunks,'录音'+(files.length+1)+'.'+ext)]);
+    };
+    recorder.start();$('rec').textContent='⏹ 停止录音';
+  }catch{alert('没有拿到麦克风权限')}
+};
+$('send').onclick=async()=>{
+  if(recorder)return alert('请先停止录音');
+  const text=$('text').value.trim();
+  if(!text&&!files.length)return alert('写点内容或添加文件');
+  $('send').disabled=true;
+  try{
+    const {id,token}=await api('/api/submit',{name:$('name').value.trim()||'匿名',text});
+    for(const [i,f] of files.entries()){
+      $('msg').textContent=`上传中 ${i+1}/${files.length}`;
+      const ext=f.name.split('.').pop().toLowerCase();
+      const r=await fetch(SERVER+`/api/upload?id=${id}&token=${token}&ext=${ext}`,{method:'POST',body:f});
+      if(!r.ok)throw new Error((await r.json()).error);
+    }
+    await api('/api/finish',{id,token});
+    try{localStorage.setItem('mine',JSON.stringify([...mine(),id+':'+token].slice(-50)))}catch{}
+    files=[];showChosen();$('text').value='';$('msg').textContent='已提交，单号 #'+id;
+  }catch(e){$('msg').textContent='提交失败：'+e.message}
+  $('send').disabled=false;
+};
+
+async function loadMine(){
+  const list=mine().length?await api('/api/mine?ids='+encodeURIComponent(mine().join(','))):[];
+  $('p2').replaceChildren(...(list.length?list.map(x=>{
+    const c=card(x);if(x.reply)c.append(el('div','text','管理员回复：'+x.reply));return c}):[el('div','card','这台设备上还没有提交记录')]));
+}
+function card(x){
+  const c=el('div','card');
+  c.append(el('span','tag '+x.status,ST[x.status]),el('b','','#'+x.id+(x.name?' · '+x.name:'')),
+    el('div','sub',time(x.created)),el('div','text',x.text));
+  return c;
+}
+
+// ---------- 管理员 ----------
+async function loadAdmin(){
+  try{({items,me}=await api('/api/admin/list'))}
+  catch(e){if(e.status===401){$('login').hidden=false;$('panel').hidden=true}return}
+  $('login').hidden=true;$('panel').hidden=false;
+  $('filters').replaceChildren(...Object.keys(ST).map(k=>
+    btn(`${ST[k]} ${items.filter(x=>x.status===k).length}`,k===filter?'on':'',()=>{filter=k;loadAdmin()})));
+  const list=items.filter(x=>x.status===filter);       // 服务器已按时间从早到晚
+  if(filter==='approved'||filter==='rejected')list.reverse();
+  $('queue').replaceChildren(...list.map(x=>{
+    const c=card(x);
+    if(x.reviewer)c.append(el('div','sub','审核人：'+x.reviewer));
+    if(x.reply)c.append(el('div','text','回复：'+x.reply));
+    if(x.status==='pending')c.append(btn('开始审核','pri',()=>claim(x)));
+    if(x.status==='reviewing'){
+      if(x.reviewer===me)c.append(btn('继续审核','pri',()=>claim(x)));
+      else{const b=el('button','','他人审核中');b.disabled=true;c.append(b)}
+    }
+    return c}));
+  if(!list.length)$('queue').append(el('div','card','这里暂时没有单子'));
+}
+async function claim(x){
+  let r;
+  try{r=await api('/api/admin/claim',{id:x.id})}catch(e){alert(e.message);return loadAdmin()}
+  open=x.id;
+  const reply=el('textarea');reply.placeholder='给提交人的回复（可不填）';
+  const media=r.files.map(f=>{
+    const type=f.mime.split('/')[0],m=el(type==='image'?'img':type);
+    m.src=SERVER+'/file/'+f.id+'?t='+sid;m.controls=true;
+    const a=el('a','sub','打不开？点这里下载');a.href=m.src;a.download='';
+    const d=el('div');d.append(m,a);return d});
+  const act=async(path,extra)=>{
+    try{await api('/api/admin/'+path,{id:x.id,...extra})}catch(e){alert(e.message)}
+    $('dlg').close();
+  };
+  const row=el('div','row');
+  row.append(btn('通过','ok',()=>act('decide',{result:'approved',reply:reply.value})),
+    btn('拒绝','no',()=>act('decide',{result:'rejected',reply:reply.value})),
+    btn('放回队列','',()=>act('release')));
+  $('dlg').replaceChildren(card({...x,status:'reviewing'}),...media,reply,row);
+  $('dlg').showModal();loadAdmin();
+}
+$('dlg').oncancel=e=>{e.preventDefault();api('/api/admin/release',{id:open}).finally(()=>$('dlg').close())};
+$('dlg').onclose=()=>{open=null;$('dlg').replaceChildren();loadAdmin()};
+$('login').onsubmit=async e=>{
+  e.preventDefault();
+  try{sid=(await api('/api/login',{user:$('user').value,password:$('pw').value})).token;
+    try{sessionStorage.setItem('sid',sid)}catch{}$('pw').value='';loadAdmin()}
+  catch(err){alert(err.message)}
+};
+
+[1,2,3].forEach(n=>$('t'+n).onclick=()=>{
+  tab=n;[1,2,3].forEach(i=>{$('p'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});
+  if(n===2)loadMine();if(n===3)loadAdmin();
+});
+setInterval(()=>{
+  if(open)api('/api/admin/beat',{id:open}).catch(()=>{});
+  else if(tab===3)loadAdmin();
+  if(tab===2)loadMine();
+},5000);
+</script></body></html>
